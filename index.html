@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>116 GSAT · Adaptive Study v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F6F8;
+      color: #0F172A;
+    }
+    .font-serif-tc {
+      font-family: 'Noto Serif TC', Georgia, serif;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: #1E3A8A;
+      color: #FFFFFF;
+      border-color: #1E3A8A;
+    }
+    .cal-day-selected {
+      ring: 2px;
+      outline: 2px solid #1E3A8A;
+      outline-offset: -2px;
+      background-color: #EFF6FF;
+    }
+  
+body{background:#f3f5f8} header{position:static!important} .font-serif-tc{font-family:'Noto Sans TC',sans-serif} nav{position:sticky;top:0;z-index:25} .tab-btn{justify-content:center;min-height:44px;flex:1} input,select,textarea{font-size:16px!important;min-width:0} button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #60a5fa;outline-offset:2px} #day-tasks-list label{padding:16px;background:white} #day-tasks-list p{font-size:14px;line-height:1.65} #day-tasks-list input[type=checkbox]{width:22px;height:22px;accent-color:#0f766e} #day-tasks-list span.truncate{white-space:normal;overflow:visible} #day-tasks-list label span.text-sm{font-size:16px} #calendar-grid button{min-height:44px} .quick-action{padding:12px;border:1px solid #dbe3ed;border-radius:10px;text-align:left;background:white;font-size:14px;font-weight:600} .quick-action:hover{background:#eff6ff} #daily-progress-bar{transition:width .2s} @media(max-width:640px){header .tab-btn{flex:none;padding:10px 12px;font-size:13px} main{padding:12px!important} #panel-calendar .day-card,#panel-calendar .calendar-card{padding:14px} #add-custom-task-form{flex-wrap:wrap} #add-custom-task-form input{width:100%} #panel-scores table,#panel-roadmap table{min-width:650px} }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">已儲存</span>
+  </div>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900">確認操作</h3>
+      <p id="modal-desc" class="mt-2 text-sm text-slate-600">確定要執行此操作嗎？</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="modal-cancel" type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">取消</button>
+        <button id="modal-confirm" type="button" class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header & KPI Summary -->
+  <header class="border-b border-slate-200 bg-white sticky top-0 z-30">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 class="font-serif-tc text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">116 GSAT</h1>
+          <div class="font-mono-num text-xs text-slate-500 mt-0.5">2026/11/29 — 2027/01/24</div>
+        </div>
+
+        <!-- KPI Pills -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+            <div class="text-xs text-slate-500">距離 116 學測</div>
+            <div class="font-mono-num text-lg font-bold text-blue-900"><span id="kpi-countdown">54</span> <span class="text-xs font-normal text-slate-600">天 (1/22)</span></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+            <div class="text-xs text-slate-500">目前 / 目標總級分</div>
+            <div class="font-mono-num text-lg font-bold text-teal-800"><span id="kpi-total-level">41</span> <span class="text-xs font-normal text-slate-500">/ 55–60</span></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+            <div class="text-xs text-slate-500">累計完成時段</div>
+            <div class="font-mono-num text-lg font-bold text-slate-900"><span id="kpi-tasks-done">0</span> <span class="text-xs font-normal text-slate-500">個時段</span></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+            <div class="text-xs text-slate-500">弱點單元已掌握</div>
+            <div class="font-mono-num text-lg font-bold text-slate-900"><span id="kpi-mastered">0</span><span id="kpi-mastered-total" class="text-xs font-normal text-slate-500">/14</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="主要功能分頁">
+        <button type="button" data-tab="calendar" aria-selected="true" class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          今日計畫
+        </button>
+        <button type="button" data-tab="scores" aria-selected="false" class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          成績分析
+        </button>
+        <button type="button" data-tab="roadmap" aria-selected="false" class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          八週計畫
+        </button>
+        <button type="button" data-tab="adaptive" aria-selected="false" class="tab-btn rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium whitespace-nowrap">錯題複習</button>
+        <button type="button" data-tab="sync" aria-selected="false" class="tab-btn inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          設定與備份
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: DAILY CALENDAR -->
+    <section id="panel-calendar" class="space-y-6">
+<div class="rounded-2xl bg-white border border-slate-200 p-5"><div class="flex flex-wrap justify-between items-center gap-3"><div><p class="text-xs font-semibold text-blue-800">每日學習工作台</p><h2 class="text-2xl font-bold mt-1">今天要讀什麼？</h2><p id="daily-focus" class="text-sm text-slate-600 mt-2"></p></div><button id="jump-today" class="rounded-lg bg-blue-900 text-white px-4 py-3 text-sm">回到今天</button></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4"><button class="quick-action" id="quick-review">錯題複習 · <span id="due-count">0</span> 題到期</button><button class="quick-action" id="quick-add">＋ 記錄新錯題</button><button class="quick-action" id="quick-score">＋ 登錄模考成績</button></div></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Calendar -->
+        <div class="lg:col-span-5 order-2 calendar-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 id="cal-month-title" class="font-serif-tc text-xl font-bold text-slate-900">2026 年 12 月</h2>
+              <p class="text-xs text-slate-500 mt-0.5">選擇日期，查看或補登當日進度。</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-month-dec" class="rounded-lg border border-slate-300 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">2026 / 11–12 月</button>
+              <button type="button" id="btn-month-jan" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">2027 / 1 月</button>
+            </div>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-500 pb-2 border-b border-slate-100">
+            <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+          </div>
+
+          <!-- Calendar Days Container -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 mt-2"></div>
+
+          <!-- Legend -->
+          <div class="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>全數完成 (5/5)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>進行中 (1–4)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-slate-300"></span>尚未開始</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-rose-600"></span>116 學測日 (1/22–24)</span>
+          </div>
+        </div>
+
+        <!-- Selected Day Detail & Checklist (Right 5 cols) -->
+        <div class="lg:col-span-7 order-1 day-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="day-phase-badge" class="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-900">W0</span>
+                <span id="day-mode-label" class="text-xs font-medium text-slate-500">考前準備日</span>
+              </div>
+              <h3 id="selected-date-title" class="font-serif-tc mt-1 text-xl font-bold text-slate-900">2026 年 11 月 29 日（週日）</h3>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">今日完成度</div>
+              <div id="day-progress-text" class="font-mono-num text-lg font-bold text-teal-700">0 / 5</div>
+            </div>
+          </div>
+
+          <div class="h-2 bg-slate-100 rounded-full mt-4 overflow-hidden"><div id="daily-progress-bar" class="h-full bg-teal-600 rounded-full" style="width:0%"></div></div><div class="flex flex-wrap items-center gap-2 mt-4"><label for="study-mode" class="text-sm font-semibold">讀書模式</label><select id="study-mode" class="border rounded-lg p-2 text-xs"><option value="original">原始計畫</option><option value="school">上課日（3.5 小時）</option><option value="full">全日（8 小時）</option><option value="recovery">恢復日（3 小時）</option></select><button id="carry-tasks" class="border rounded-lg p-2 text-xs">複製未完成項目至隔日</button></div>
+<!-- 5 Scheduled Time Blocks -->
+          <div id="day-tasks-list" class="mt-4 space-y-2.5 flex-1"></div>
+
+          <!-- Custom Task Input -->
+          <form id="add-custom-task-form" class="mt-4 flex gap-2 border-t border-slate-100 pt-4">
+            <input id="custom-task-input" type="text" placeholder="新增今日額外待辦（例如：重寫 114 北模第 54 題）" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-700 focus:outline-none" />
+            <button type="submit" class="rounded-lg bg-blue-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800 whitespace-nowrap">新增</button>
+          </form>
+
+          <!-- Study Hours & Daily Note -->
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-slate-100 pt-4">
+            <div>
+              <label for="day-hours-input" class="block text-xs font-medium text-slate-600 mb-1">今日實讀時數</label>
+              <input id="day-hours-input" type="number" step="0.5" min="0" max="16" placeholder="8.5" class="font-mono-num w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-blue-700 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="day-note-input" class="block text-xs font-medium text-slate-600 mb-1">今日檢討／錯題筆記</label>
+              <input id="day-note-input" type="text" placeholder="記下今天發現的卡關觀念..." class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-blue-700 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SCORES & WEAKNESSES -->
+    <section id="panel-scores" class="hidden space-y-6">
+      <!-- Unified Subject Selector Bar -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2" id="subject-view-tabs">
+          <button type="button" data-subj-view="overview" class="subj-view-btn rounded-xl bg-blue-900 px-4 py-2 text-sm font-semibold text-white">四科總覽</button>
+          <button type="button" data-subj-view="mathA" class="subj-view-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">數學 A（6 級分）</button>
+          <button type="button" data-subj-view="chinese" class="subj-view-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">國文（10 級分）</button>
+          <button type="button" data-subj-view="natural" class="subj-view-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">自然（12 級分）</button>
+          <button type="button" data-subj-view="english" class="subj-view-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">英文（13 級分）</button>
+        </div>
+      </div>
+
+      <!-- VIEW A: OVERVIEW (4-subject chart + score entry) -->
+      <div id="scores-overview-view" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 class="font-serif-tc text-xl font-bold text-slate-900">四科級分進度與歷次模考追蹤</h2>
+            <p class="text-xs text-slate-500">基準：115 年 10 月北北基模考（總級分 41：國 10、英 13、數 A 6、自 12）；點選上方科目可看單科細項</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="scores-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900 mb-3">登錄最新模考 / 歷屆試題成績</h3>
+          <form id="add-score-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="score-exam-name" class="block text-xs font-medium text-slate-600 mb-1">測驗名稱</label>
+              <input id="score-exam-name" type="text" required placeholder="例如：113 學測歷屆" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="score-subject" class="block text-xs font-medium text-slate-600 mb-1">科目</label>
+              <select id="score-subject" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-blue-700 focus:outline-none">
+                <option value="mathA">數學 A</option>
+                <option value="chinese">國文</option>
+                <option value="natural">自然</option>
+                <option value="english">英文</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="score-raw" class="block text-xs font-medium text-slate-600 mb-1">分數</label>
+                <input id="score-raw" type="number" step="0.1" min="0" max="128" required placeholder="68.5" class="font-mono-num w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-blue-700 focus:outline-none" />
+              </div>
+              <div>
+                <label for="score-level" class="block text-xs font-medium text-slate-600 mb-1">級分</label>
+                <input id="score-level" type="number" min="0" max="15" required placeholder="12" class="font-mono-num w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-blue-700 focus:outline-none" />
+              </div>
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+                <i data-lucide="plus" class="w-4 h-4"></i>新增成績紀錄
+              </button>
+            </div>
+          </form>
+
+          <div class="mt-5 border-t border-slate-100 pt-4">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">已登錄成績紀錄</h4>
+            <div id="score-history-list" class="divide-y divide-slate-100 text-sm max-h-48 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW B: SINGLE SUBJECT DETAIL (Clean, focused on 1 subject at a time) -->
+      <div id="scores-subject-view" class="hidden space-y-6">
+        <!-- 1. Breakdown Table -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 id="subj-detail-title" class="font-serif-tc text-xl font-bold text-slate-900">英文科：題型得失分明細</h2>
+            <p class="text-xs text-slate-500 mt-0.5">10 月北北基模考各部分滿分、實得、失分與提分關鍵</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="border-b-2 border-slate-900 text-xs font-semibold text-slate-500">
+                  <th class="py-2.5 pr-4">測驗部分</th>
+                  <th class="py-2.5 pr-4">題型內容</th>
+                  <th class="py-2.5 pr-4 text-right">滿分</th>
+                  <th class="py-2.5 pr-4 text-right">實得分數</th>
+                  <th class="py-2.5 pr-4 text-right">失分</th>
+                  <th class="py-2.5 text-right">得分率</th>
+                </tr>
+              </thead>
+              <tbody id="breakdown-tbody" class="divide-y divide-slate-200 text-slate-700"></tbody>
+            </table>
+          </div>
+          <p id="breakdown-takeaway" class="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <!-- 1.5 Natural Sciences Sub-Subject Trend Chart & Multi-Mock Tracker -->
+        <div id="natural-sub-chart-card" class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif-tc text-lg font-bold text-slate-900">自然四科（物・化・生・地科）歷次模考追蹤圖表</h3>
+              <p class="text-xs text-slate-500">基準：10 月北北基模考（物理 81.8%、化學 83.6%、生物 61.7%、地科 60.0%）；可持續登錄後續模考觀察消長</p>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="natural-sub-chart"></canvas>
+          </div>
+          <form id="add-nat-mock-form" class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 border-t border-slate-100 pt-4">
+            <div class="col-span-2">
+              <label for="nat-mock-name" class="block text-xs font-medium text-slate-600 mb-1">模考／歷屆名稱</label>
+              <input id="nat-mock-name" type="text" required placeholder="例如：12月北模" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-blue-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="nat-phy-rate" class="block text-xs font-medium text-slate-600 mb-1">物理 (%)</label>
+              <input id="nat-phy-rate" type="number" step="0.1" min="0" max="100" required placeholder="85.0" class="font-mono-num w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label for="nat-chem-rate" class="block text-xs font-medium text-slate-600 mb-1">化學 (%)</label>
+              <input id="nat-chem-rate" type="number" step="0.1" min="0" max="100" required placeholder="86.0" class="font-mono-num w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label for="nat-bio-rate" class="block text-xs font-medium text-slate-600 mb-1">生物 (%)</label>
+              <input id="nat-bio-rate" type="number" step="0.1" min="0" max="100" required placeholder="75.0" class="font-mono-num w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label for="nat-earth-rate" class="block text-xs font-medium text-slate-600 mb-1">地科 (%)</label>
+              <input id="nat-earth-rate" type="number" step="0.1" min="0" max="100" required placeholder="76.0" class="font-mono-num w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div class="col-span-2 sm:col-span-6 flex items-center justify-between gap-2 pt-1">
+              <div id="nat-mock-pills" class="flex flex-wrap gap-1.5 text-xs"></div>
+              <button type="submit" class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增本次自然模考
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 2. Subject Recurring Traps (Left) + Subject Weak Units (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 class="font-serif-tc text-lg font-bold text-slate-900 mb-3">本科常錯題型整理</h3>
+            <div id="subject-traps-list" class="space-y-3"></div>
+          </div>
+
+          <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-serif-tc text-lg font-bold text-slate-900">本科弱點細項掌握度</h3>
+                <p class="text-xs text-slate-500">點擊狀態標籤切換「待補強 → 練習中 → 已掌握」</p>
+              </div>
+              <select id="weak-filter-type" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                <option value="all">全部題型</option>
+                <option value="multi">多選題</option>
+                <option value="mixed">混合／非選</option>
+                <option value="single">單選／選填</option>
+                <option value="matching">配合／閱讀寫作</option>
+              </select>
+            </div>
+            <div id="weak-units-list" class="space-y-2.5 mt-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ROADMAP & SOPS -->
+    <section id="panel-roadmap" class="hidden space-y-6">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-serif-tc text-xl font-bold text-slate-900">八階段衝刺進度總表（11/30 – 1/24）</h2>
+            <p class="text-xs text-slate-500">第 1–3 週搶救數 A 基礎與生科／地科／國寫；第 4–7 週全面歷屆與兩日全真模擬</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="border-b-2 border-slate-900 text-xs font-semibold text-slate-500">
+                <th class="py-2.5 pr-4">階段與日期</th>
+                <th class="py-2.5 pr-4">數學 A（6 → 14+）</th>
+                <th class="py-2.5 pr-4">國文（10 → 14+）</th>
+                <th class="py-2.5 pr-4">自然（12 → 15）</th>
+                <th class="py-2.5">英文（13 → 15）</th>
+              </tr>
+            </thead>
+            <tbody id="roadmap-tbody" class="divide-y divide-slate-200 text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SOP Checklist Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="sop-container"></div>
+    </section>
+
+    <section id="panel-adaptive" class="hidden space-y-5">
+<div class="rounded-2xl bg-white border p-5"><h2 class="font-serif-tc text-xl font-bold">每週回饋與下一步</h2><p class="text-xs text-slate-500">依最新級分、目標差距與到期錯題提供建議；不是成績預測。</p><div id="adaptive-summary" class="mt-4 grid gap-3 sm:grid-cols-2"></div></div>
+<div class="rounded-2xl bg-white border p-5"><h2 class="font-serif-tc text-xl font-bold">錯題本 · 間隔複習</h2><form id="error-form" class="grid gap-3 mt-4 sm:grid-cols-2">
+<select id="err-sub" class="border rounded-lg p-2"><option value="mathA">數學 A</option><option value="chinese">國文</option><option value="natural">自然</option><option value="english">英文</option></select>
+<select id="err-cause" class="border rounded-lg p-2"><option>觀念不足</option><option>題意理解錯誤</option><option>不知道如何下手</option><option>計算錯誤</option><option>時間不足</option><option>粗心</option></select>
+<input id="err-ref" required placeholder="試卷／題號／單元" class="border rounded-lg p-2"><input id="err-fix" required placeholder="正確切入法／改善方式" class="border rounded-lg p-2"><button class="bg-blue-900 text-white rounded-lg p-2 sm:col-span-2">新增錯題</button></form><div class="flex gap-3 mt-5"><select id="err-filter" class="border rounded-lg p-2"><option value="all">全部錯題</option><option value="due">到期複習</option><option value="done">已完成複習</option></select></div><div id="error-list" class="mt-3 space-y-3"></div></div></section>
+<!-- TAB 4: BACKUP & SYNC -->
+    <section id="panel-sync" class="hidden space-y-6">
+      <div class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="font-serif-tc text-xl font-bold text-slate-900">資料備份與手動 GitHub 同步</h2>
+            <p class="mt-1 text-sm text-slate-600 leading-relaxed">部署到 GitHub Pages 後，只要填入你的 GitHub Token（僅需勾選 <code class="font-mono-num text-xs bg-slate-100 px-1 py-0.5 rounded">gist</code> 權限），Token 僅保留於本次頁面工作階段。請手動拉取最新進度再推送；Gist 為不公開連結，並非真正私密儲存。推送與拉取會覆蓋整份資料，請先下載備份。</p>
+          </div>
+          <span id="gh-sync-badge" class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">僅本機儲存</span>
+        </div>
+
+        <!-- GitHub Gist Sync Config -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="gh-token-input" class="block text-xs font-semibold text-slate-700 mb-1">GitHub Personal Access Token (gist 權限)</label>
+              <input id="gh-token-input" type="password" placeholder="ghp_xxxxxxxxxxxx" class="font-mono-num w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-blue-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="gh-gist-input" class="block text-xs font-semibold text-slate-700 mb-1">Gist ID（留空可自動建立私有 Gist）</label>
+              <input id="gh-gist-input" type="text" placeholder="自動建立或貼上既有 Gist ID" class="font-mono-num w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-blue-700 focus:outline-none" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <button type="button" id="btn-gh-save-push" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>儲存設定並推送到 GitHub
+            </button>
+            <button type="button" id="btn-gh-pull" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>從 GitHub 拉取最新進度
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200 pt-5">
+          <button type="button" id="btn-export-json" class="flex items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-3 text-sm font-medium text-white hover:bg-slate-700">
+            <i data-lucide="copy" class="w-4 h-4"></i>複製進度 JSON（可貼回對話更新）
+          </button>
+          <button type="button" id="btn-download-json" class="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
+            <i data-lucide="download" class="w-4 h-4"></i>下載備份檔 (.json)
+          </button>
+        </div>
+
+        <div class="border-t border-slate-200 pt-5">
+          <label for="import-json-text" class="block text-sm font-semibold text-slate-900 mb-2">從 JSON 備份還原進度</label>
+          <textarea id="import-json-text" rows="4" placeholder="在此貼上先前匯出的 JSON 內容..." class="font-mono-num w-full rounded-xl border border-slate-300 p-3 text-xs focus:border-blue-700 focus:outline-none"></textarea>
+          <div class="mt-3 flex flex-wrap justify-between gap-3">
+            <button type="button" id="btn-reset-all" class="rounded-lg border border-rose-300 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">重設所有進度</button>
+            <button type="button" id="btn-import-json" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">匯入並還原</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'gsat_116_tracker_v1';
+
+      // --- Grounded Initial Data ---
+      const EXAM_DATE = '2027-01-22';
+      const START_DATE = '2026-11-29';
+      const END_DATE = '2027-01-24';
+
+      const WEEK_PLANS = [
+        { id: 'W1', range: '11/30 – 12/6', start: '2026-11-30', end: '2026-12-06',
+          mathA: '重檢 10 月北北基數 A 30 分卷；攻單選＋選填基礎題＋排列組合 H/C',
+          chinese: '重檢國綜選擇失分；國寫知性題練「正反論證＋明確立場」衝破 B 等',
+          natural: '第一優先：生物演化 (38.5%)、生活化學 (59.0%)、地科深藍的脈動 (0%) 與大氣 (50%)',
+          english: '建立「文意字彙動詞」錯題卡（補回 5 分）＋中譯英句型精準度訓練' },
+        { id: 'W2', range: '12/7 – 12/13', start: '2026-12-07', end: '2026-12-13',
+          mathA: '條件機率 P(A|B)、對數換底倒數、三次函數對稱中心；每日加練 2 題混合題',
+          chinese: '古文十五核心篇目精讀＋國綜混合題擷取關鍵句；國寫情意題細節轉折',
+          natural: '第二優先：生物構造與功能 (65.7%)、地科撼動與宇宙、物理物體運動 (50%)',
+          english: '動詞語意／介系詞搭配專題＋每週 2 篇限時作文（目標 11.5 → 14.5+）' },
+        { id: 'W3', range: '12/14 – 12/20', start: '2026-12-14', end: '2026-12-20',
+          mathA: '平面／空間幾何向量、SSA 判定、投影變異數；110–111 學測限時測試（目標 ≥ 60 分）',
+          chinese: '國綜選擇＋混合限時 80 分鐘；國寫雙題 85 分鐘實戰（目標 28+ 分）',
+          natural: '生物遺傳 (77.1%)、地科永續 (60.0%)、物理電與磁 (83.3%)、化學孤對電子與 ΔH',
+          english: '克漏字與篇章結構零失分訓練＋進階寫作轉折句型庫' },
+        { id: 'W4', range: '12/21 – 12/27', start: '2026-12-21', end: '2026-12-27',
+          mathA: '112 學測＋113 北北基模考限時整卷（目標 ≥ 68 分，混合題拿一半以上）',
+          chinese: '111、112 學測國綜＋國寫全真計時（目標總分 ≥ 63 分）',
+          natural: '111、112 學測自然全卷（嚴守多選逐項 ✓/✗，目標 ≥ 105/128）',
+          english: '111、112 學測英文全卷（目標 ≥ 82 分，進入 14–15 級分區）' },
+        { id: 'W5', range: '12/28 – 1/3', start: '2026-12-28', end: '2027-01-03',
+          mathA: '113、114 學測數 A 全卷＋非選計算格式演練（目標 ≥ 74 分）',
+          chinese: '113、114 學測國文全卷；檢核國寫切題度與段落層次',
+          natural: '113、114 學測自然全卷＋探究實作圖表題組專訓（目標 ≥ 110/128）',
+          english: '113、114 學測英文全卷（維持選擇 58+、非選 21+）' },
+        { id: 'W6', range: '1/4 – 1/10', start: '2027-01-04', end: '2027-01-10',
+          mathA: '115 學測＋10 月北北基數 A 原卷重測（驗收從 30 分躍升至 75+ 分）',
+          chinese: '115 學測國文＋近 3 年國寫佳作對照修正（目標 ≥ 68 分）',
+          natural: '115 學測＋10 月北北基自然原卷重測（目標 ≥ 114/128）',
+          english: '115 學測英文＋高頻動詞與成語總掃描（目標 ≥ 86 分）' },
+        { id: 'W7', range: '1/11 – 1/17', start: '2027-01-11', end: '2027-01-17',
+          mathA: '週五上午 09:20 全真模擬＋錯題本歸納',
+          chinese: '週六下午全真模擬＋國寫萬用破題／結尾結構複習',
+          natural: '週五下午 12:50 全真模擬＋生科／地科易忘表複習',
+          english: '週六上午 09:20 全真模擬＋作文高分句型速覽' },
+        { id: '考前', range: '1/18 – 1/24', start: '2027-01-18', end: '2027-01-24',
+          mathA: '1/18–21 僅複習基礎題流程與錯題本。1/22 上午：數學 A',
+          chinese: '1/18–21 複習國寫結構與古文重點。1/23 下午：國綜＋國寫',
+          natural: '1/18–21 速覽演化、地科圖表、化學非選。1/22 下午：自然',
+          english: '1/18–21 每天背 1 頁動詞搭配＋睡滿 7.5 小時。1/23 上午：英文' }
+      ];
+
+      const DEFAULT_WEAK_UNITS = [
+        // 數學 A
+        { id: 'w-math-mix', subject: 'mathA', qType: 'mixed', title: '數 A 混合題破零與三輪掃描法', detail: '10月北北基 0.00 分；預留時間搶下第 1–2 小題基本列式分', status: 'todo' },
+        { id: 'w-math-hc', subject: 'mathA', qType: 'single', title: '排列組合 H(n,k) vs C(n,k) 情境分辨', detail: '111 數A Q1；可重複／同物異箱用 H，相異用 C', status: 'todo' },
+        { id: 'w-math-cond', subject: 'mathA', qType: 'single', title: '條件機率 P(A|B) 分母縮小與期望值', detail: '111 數A Q5、112 模考 Q11；條件事件 B 作為新樣本空間分母', status: 'todo' },
+        { id: 'w-math-log', subject: 'mathA', qType: 'single', title: '對數換底與倒數律 + 散佈圖垂直投影', detail: '111 數A Q2/Q3；底真互換設 t 與 1/t、垂直走勢投影變異數最小', status: 'todo' },
+        { id: 'w-math-multi', subject: 'mathA', qType: 'multi', title: '數 A 多選：三次函數對稱 (h,k) 與 SSA/向量', detail: '111 數A Q10；f(-x) 軸對稱、SSA 不唯一性、二階行列式與線面角', status: 'todo' },
+        // 自然科
+        { id: 'w-nat-multi', subject: 'natural', qType: 'multi', title: '自然多選：逐項標記 ✓/✗/？防粗心', detail: '114 北模 Q16/22/26；A–E 全選項標記後再填卡，杜絕少選多選', status: 'todo' },
+        { id: 'w-nat-evo', subject: 'natural', qType: 'single', title: '生物單選／概念：演化與天擇機制', detail: '10月北北基 38.46%（校均 83.36%，失 4.00 分，全卷最大漏洞）', status: 'todo' },
+        { id: 'w-nat-bio', subject: 'natural', qType: 'single', title: '生物單選／圖表：生物體構造與功能・遺傳', detail: '10月北北基 65.71% / 77.14%（合計失 5.20 分）；S 期 2a→4a、DNA 氫鍵', status: 'todo' },
+        { id: 'w-nat-ocean', subject: 'natural', qType: 'single', title: '地科：深藍的脈動（海洋學）與大氣絕熱', detail: '10月北北基 0.00% / 50.00%（失 4.00 分）；乾 10°C/km、濕 6°C/km 分段', status: 'todo' },
+        { id: 'w-nat-earth', subject: 'natural', qType: 'single', title: '地科：地動、宇宙視差與永續 δ18O 圖表', detail: '10月北北基 60–71%（合計失 5.60 分）；p=0.1"→10pc、恆星每天早 4 分', status: 'todo' },
+        { id: 'w-nat-chem', subject: 'natural', qType: 'single', title: '化學單選／計算：生活化學與限量試劑・ΔH', detail: '10月北北基生活化學 59.00%（失 3.28 分）；莫耳數 ÷ 係數、放熱負號', status: 'todo' },
+        { id: 'w-nat-phy', subject: 'natural', qType: 'single', title: '物理單選／多選：物體運動 v-t 與電磁歸類', detail: '10月北北基物體運動 50.00%（失 2.00 分）；電磁感應 vs 電流磁效應', status: 'todo' },
+        { id: 'w-nat-mix', subject: 'natural', qType: 'mixed', title: '自然混合／非選：路易斯孤對電子與共振推導', detail: '114 北模 Q53/54/60；氧原子孤對電子點、發酵濃度寫「減少」', status: 'todo' },
+        // 英文
+        { id: 'w-eng-verb', subject: 'english', qType: 'single', title: '英文單選（文意字彙）：動詞語意與搭配', detail: '10月北北基 58.33%（7/12，失 5.00 分）；檢查及物/不及物與介系詞', status: 'todo' },
+        { id: 'w-eng-match', subject: 'english', qType: 'matching', title: '英文配合／選填：克漏字、文意選填與篇章', detail: '文意判斷 88.89%（失 4.00 分）；注意詞性呼應、轉折詞與代名詞指代', status: 'todo' },
+        { id: 'w-eng-mix-m', subject: 'english', qType: 'multi', title: '英文混合題（多選）：多段資訊整合判讀', detail: '混合題共 10 分（實得 4 分）；逐項回原文核對不同觀點或圖表數據', status: 'todo' },
+        { id: 'w-eng-mix-w', subject: 'english', qType: 'mixed', title: '英文混合題（非選）：摘要填充改字形與簡答', detail: '須依空格語法改詞性/單複數/時態；簡答只寫單字或詞組、勿整句照抄', status: 'todo' },
+        { id: 'w-eng-write', subject: 'english', qType: 'matching', title: '英文非選：中譯英 (5/8) 與作文 (11.5/20)', detail: '中譯英盯緊冠詞與單複數；作文預留 30 分鐘衝「優」等 15+ 分', status: 'todo' },
+        // 國文
+        { id: 'w-chi-single', subject: 'chinese', qType: 'single', title: '國綜單選：古文十五字義與長文證據刪去法', detail: '10月北北基選擇 45.60 分；每個錯選項必在文本畫出反駁句', status: 'todo' },
+        { id: 'w-chi-multi', subject: 'chinese', qType: 'multi', title: '國綜多選：文意推論與跨文本比較陷阱', detail: '辨識過度推論、偷換主詞、倒果為因等常見多選誘答選項', status: 'todo' },
+        { id: 'w-chi-mix', subject: 'chinese', qType: 'mixed', title: '國綜混合題：表格配合與限字簡答擷取', detail: '10月北北基混合 13.50 分；依配分拆點作答、精準對齊題幹問法', status: 'todo' },
+        { id: 'w-chi-write', subject: 'chinese', qType: 'matching', title: '國寫雙題：知性 (11/B) 與情意 (12/B) 升 A-', detail: '知性第一段亮明立場＋分點論證；情意用具體感官細節與心境轉折', status: 'todo' }
+      ];
+
+      const DEFAULT_SCORES = [
+        { id: 's-1', exam: '10月北北基模考', subject: 'chinese', raw: 52.55, level: 10, locked: true },
+        { id: 's-2', exam: '10月北北基模考', subject: 'english', raw: 71.50, level: 13, locked: true },
+        { id: 's-3', exam: '10月北北基模考', subject: 'mathA', raw: 30.00, level: 6, locked: true },
+        { id: 's-4', exam: '10月北北基模考', subject: 'natural', raw: 90.60, level: 12, locked: true }
+      ];
+
+      const SOP_DATA = [
+        { subject: '數學 A 防呆 SOP', color: 'blue', items: [
+          '三輪掃描法：前 35 分鐘穩拿單選／選填基本題，接著攻混合題第 1–2 小題確保不交白卷',
+          '條件機率：圈出「已知條件 B」寫出新分母，再計算分子',
+          '排列組合：先判斷物品是否相同（H vs. C），對數底真互換直接設 t 與 1/t',
+          '三次函數只盯對稱中心 (h,k)；散佈圖最小變異數投影＝垂直數據走勢方向'
+        ]},
+        { subject: '國文防呆 SOP', color: 'indigo', items: [
+          '國綜選擇與閱讀：每個錯選項都在題幹或文本畫出直接反駁的證據句',
+          '國寫知性題（40 分鐘）：第一段明確亮出立場，中間雙段正反或分點論述',
+          '國寫情意題（50 分鐘）：用具體感官畫面與前後心境轉折取代空泛形容詞'
+        ]},
+        { subject: '自然科防呆 SOP', color: 'teal', items: [
+          '多選題 A–E 五個選項旁必標記 ✓ / ✗ / ?，重點挽救生物與地科失分',
+          '地科圖表題先標座標軸名稱、單位與增減方向再讀選項',
+          '化學計量先寫「n ÷ 係數」再比限量試劑；燃燒／放熱立刻補上 (-) 號',
+          '非選畫路易斯結構必補齊氧／鹵素孤對電子點；生物濃度寫明增加或減少'
+        ]},
+        { subject: '英文防呆 SOP', color: 'emerald', items: [
+          '文意字彙選動詞必檢：（1）及物／不及物、（2）介系詞搭配、（3）主受詞語意',
+          '中譯英先抓主詞與時態再配精準動詞片語',
+          '作文預留 30 分鐘寫滿兩段，最後 3 分鐘專查第三人稱單數與時態一致'
+        ]}
+      ];
+
+      // --- State Management ---
+      function getDefaultState() {
+        return {
+          selectedDate: planToday(),
+          calMonth: planToday().startsWith('2027') ? 'jan' : 'dec', // 'dec' (shows Nov 30 + Dec 2026) or 'jan' (Jan 2027)
+          errors: [], modes: {},
+           days: {}, // { '2026-11-30': { checks: [false...], custom: [{text, done}], hours: '', note: '' } }
+          scores: JSON.parse(JSON.stringify(DEFAULT_SCORES)),
+          naturalMocks: [
+            { id: 'nm-1', exam: '10月北北基模考', phy: 81.8, chem: 83.6, bio: 61.7, earth: 60.0, locked: true }
+          ],
+          weakUnits: JSON.parse(JSON.stringify(DEFAULT_WEAK_UNITS))
+        };
+      }
+
+      let state = loadState();
+      let chartInstance = null;
+      let natSubChartInstance = null;
+      let pendingModalAction = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const merged = Object.assign(getDefaultState(), parsed);
+            if (Array.isArray(merged.weakUnits) && merged.weakUnits.some(u => !u.qType)) {
+              const oldStatusMap = {};
+              merged.weakUnits.forEach(u => { oldStatusMap[u.id] = u.status; });
+              merged.weakUnits = DEFAULT_WEAK_UNITS.map(u => Object.assign({}, u, { status: oldStatusMap[u.id] || u.status }));
+            }
+            return merged;
+          }
+        } catch (e) {}
+        return getDefaultState();
+      }
+
+      const GH_CFG_KEY = 'gsat_116_gh_cfg_v1';
+      let sessionToken = '';
+      try { const old=JSON.parse(localStorage.getItem(GH_CFG_KEY)||'{}'); localStorage.setItem(GH_CFG_KEY,JSON.stringify({gistId:old.gistId||''})); } catch(e) {}
+      let ghSyncTimer = null;
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(GH_CFG_KEY);
+          return {gistId:raw ? JSON.parse(raw).gistId : '', token:sessionToken};
+        } catch (e) { return { token: '', gistId: '' }; }
+      }
+
+      function saveGhConfig(cfg) {
+        sessionToken=cfg.token; try { localStorage.setItem(GH_CFG_KEY, JSON.stringify({gistId:cfg.gistId})); } catch (e) {}
+      }
+
+      function setGhBadge(text, tone) {
+        const el = document.getElementById('gh-sync-badge');
+        if (!el) return;
+        const tones = {
+          idle: 'bg-slate-100 text-slate-700',
+          syncing: 'bg-amber-100 text-amber-800',
+          ok: 'bg-emerald-100 text-emerald-800',
+          err: 'bg-rose-100 text-rose-800'
+        };
+        el.className = 'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ' + (tones[tone] || tones.idle);
+        el.textContent = text;
+      }
+
+      async function pushToGithubGist(silent) {
+        const cfg = loadGhConfig();
+        if (!cfg.token) return;
+        setGhBadge('同步中...', 'syncing');
+        const payload = {
+          description: '116 學測 54 天衝刺追蹤進度',
+          public: false,
+          files: { 'gsat-116-progress.json': { content: JSON.stringify(state, null, 2) } }
+        };
+        try {
+          const url = cfg.gistId ? `https://api.github.com/gists/${cfg.gistId}` : 'https://api.github.com/gists';
+          const method = cfg.gistId ? 'PATCH' : 'POST';
+          const res = await fetch(url, {
+            method,
+            headers: {
+              'Authorization': `Bearer ${cfg.token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data.id && data.id !== cfg.gistId) {
+            cfg.gistId = data.id;
+            saveGhConfig(cfg);
+            const gidInput = document.getElementById('gh-gist-input');
+            if (gidInput) gidInput.value = data.id;
+          }
+          setGhBadge('已同步至 GitHub Gist', 'ok');
+          if (!silent) showToast('已成功同步至 GitHub Gist');
+        } catch (err) {
+          setGhBadge('同步失敗：請檢查 Token', 'err');
+          if (!silent) showToast('GitHub 同步失敗，請檢查 Token 與網路');
+        }
+      }
+
+      async function pullFromGithubGist(silent) {
+        const cfg = loadGhConfig();
+        if (!cfg.token || !cfg.gistId) {
+          if (!silent) showToast('請先填入 GitHub Token 與 Gist ID');
+          return;
+        }
+        setGhBadge('拉取中...', 'syncing');
+        try {
+          const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+            headers: {
+              'Authorization': `Bearer ${cfg.token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const fileObj = data.files && data.files['gsat-116-progress.json'];
+          if (!fileObj || !fileObj.content) throw new Error('Missing file');
+          const parsed = JSON.parse(fileObj.content);
+          state = Object.assign(getDefaultState(), parsed);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+          setGhBadge('已同步至 GitHub Gist', 'ok');
+          if (!silent) showToast('已從 GitHub Gist 拉取最新進度');
+        } catch (err) {
+          setGhBadge('拉取失敗：請檢查設定', 'err');
+          if (!silent) showToast('無法從 GitHub 拉取，請檢查 Token 與 Gist ID');
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        const cfg = loadGhConfig();
+        // Manual sync only: prevents silent cross-device overwrites.
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2200);
+      }
+
+      function openModal(title, desc, onConfirm) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        pendingModalAction = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingModalAction = null;
+      }
+
+      // --- Helper: Date & Week Plan ---
+      function getWeekPlan(dateStr) {
+        if (dateStr === START_DATE) return {id:'W0',mathA:'整理數 A 模考錯題與教材',chinese:'整理古文與國寫教材',natural:'確認生物與地科弱點',english:'整理動詞搭配錯題'};
+        for (const w of WEEK_PLANS) {
+          if (dateStr >= w.start && dateStr <= w.end) return w;
+        }
+        return WEEK_PLANS[0];
+      }
+
+      function getDaySchedule(dateStr) {
+        if (dateStr === START_DATE) return {mode:'考前準備日',tasks:[
+          {time:'30 分鐘',subject:'數學 A',desc:'整理模考錯題，確認最弱單元'},
+          {time:'30 分鐘',subject:'自然',desc:'整理生物與地科弱點及教材'},
+          {time:'20 分鐘',subject:'國文',desc:'準備古文與國寫練習材料'},
+          {time:'15 分鐘',subject:'英文',desc:'整理動詞搭配錯題'},
+          {time:'15 分鐘',subject:'第一週準備',desc:'確認明日讀書時段、備妥教材並早點休息'}]};
+        const mode = state.modes?.[dateStr];
+        if (mode && mode !== 'original' && dateStr < EXAM_DATE) {
+          const w = getWeekPlan(dateStr), wed = new Date(dateStr+'T00:00:00').getDay()===3;
+          const times = mode==='full' ? ['09:00–11:00','11:10–12:10','13:00–15:00','15:20–17:20','19:00–20:00'] : mode==='school' ? (wed ? ['18:45–19:45','19:50–20:35','20:40–21:25','21:30–22:00','22:00–22:30'] : ['17:00–18:00','18:10–18:55','19:30–20:15','20:25–20:55','21:00–21:30']) : ['09:00–10:00','10:15–10:45','14:00–14:45','15:00–15:30','19:00–19:15'];
+          return {mode:{school:'上課日',full:'全日衝刺',recovery:'恢復日'}[mode],tasks:[['數學 A',w.mathA],['數 A 訂正','獨立重算錯題，記錄原因'],['自然',w.natural],['國文',w.chinese],['英文',w.english]].map((a,i)=>({time:times[i],subject:a[0],desc:a[1]}))};
+        }
+        if (dateStr === '2027-01-22') {
+          return {
+            mode: '116 學測 Day 1 實戰',
+            tasks: [
+              { time: '09:20–11:00', subject: '數學 A 正式考試', desc: '嚴守三輪掃描法：先穩基本題，混合題必寫不留白' },
+              { time: '11:00–12:30', subject: '午間休息', desc: '不對答案！簡單吃飯、閉目養神 20 分鐘' },
+              { time: '12:50–14:40', subject: '自然科正式考試', desc: '多選逐項 ✓/✗、地科圖表先標軸、非選補齊孤對電子' },
+              { time: '16:00–18:00', subject: 'Day 2 輕量預熱', desc: '快速翻閱英文高頻動詞搭配卡與古文十五重點' },
+              { time: '22:00 前', subject: '就寢恢復', desc: '準備好准考證／有效證件正本與文具，睡滿 8 小時' }
+            ]
+          };
+        }
+        if (dateStr === '2027-01-23') {
+          return {
+            mode: '116 學測 Day 2 實戰',
+            tasks: [
+              { time: '09:20–11:00', subject: '英文科正式考試', desc: '注意動詞搭配與中譯英時態，預留 30 分鐘寫作文' },
+              { time: '11:00–12:30', subject: '午間休息', desc: '不對答案！補充水分與輕食，保持頭腦清醒' },
+              { time: '12:50–14:20', subject: '國綜正式考試', desc: '每個錯選項都在文章找出直接反駁證據' },
+              { time: '15:20–16:50', subject: '國寫正式考試', desc: '知性 40 分＋情意 50 分，結構清楚寫滿字數' },
+              { time: '18:00 後', subject: '完成四科應試', desc: '好好放鬆慶祝這 54 天的努力！' }
+            ]
+          };
+        }
+        if (dateStr === '2027-01-24') {
+          return {
+            mode: '116 學測 Day 3（數 B / 社會）',
+            tasks: [
+              { time: '全天', subject: '自然組四科已完試', desc: '若無選考數 B 或社會，可開始整理個人申請備審方向' }
+            ]
+          };
+        }
+
+        const d = new Date(dateStr + 'T00:00:00');
+        const dow = d.getDay(); // 0=Sun, 1=Mon...
+        const w = getWeekPlan(dateStr);
+
+        if (dow === 0) {
+          return {
+            mode: '週日總複盤與數 A 強化日',
+            tasks: [
+              { time: '09:00–11:00', subject: '數 A 錯題重算', desc: '不看詳解，重寫本週所有數 A 錯題與混合題' },
+              { time: '11:00–12:00', subject: '進度與弱點檢核', desc: '更新弱點單元掌握度與本週分數紀錄' },
+              { time: '12:50–14:40', subject: '補齊未完成題組', desc: '補寫本週落後的自然或國綜限時小卷' },
+              { time: '15:00–17:00', subject: '運動與睡眠恢復', desc: '戶外散步或運動，維持高強度備考體力' },
+              { time: '19:00–21:30', subject: '預排下週試卷', desc: '備妥下週限時紙本試卷，早點休息' }
+            ]
+          };
+        }
+        if (dow === 1 || dow === 3 || dow === 5) {
+          return {
+            mode: '數 A 搶救＋自然主攻日',
+            tasks: [
+              { time: '09:00–11:00', subject: '數學 A（100 分鐘）', desc: w.mathA },
+              { time: '11:00–12:00', subject: '數 A 深度訂正', desc: '寫下卡住的題型索引與第一步切入法' },
+              { time: '12:50–14:40', subject: '自然科（110 分鐘）', desc: w.natural },
+              { time: '15:00–17:00', subject: '自然弱點深修', desc: '針對今日自然錯題補齊觀念、圖表判讀與非選格式' },
+              { time: '19:00–21:30', subject: '晚間主動回憶', desc: '英文動詞搭配卡＋生物／地科高頻記憶點' }
+            ]
+          };
+        }
+        return {
+          mode: '英文衝頂＋國文拉分日',
+          tasks: [
+            { time: '09:00–11:00', subject: '英文（100 分鐘）', desc: w.english },
+            { time: '11:00–12:00', subject: '英文動詞與作文精修', desc: '整理動詞介系詞搭配＋改寫作文論點段落' },
+            { time: '12:50–14:40', subject: '國綜（90 分鐘）', desc: w.chinese },
+            { time: '15:00–17:00', subject: '國寫雙題實戰（90 分鐘）', desc: '知性 40 分＋情意 50 分計時寫作與自我檢核' },
+            { time: '19:00–21:30', subject: '晚間手感維持', desc: '數 A 基礎題 15 題手感練習＋古文十五重點' }
+          ]
+        };
+      }
+
+      function getDayRecord(dateStr) {
+        const sched = getDaySchedule(dateStr);
+        if (!state.days[dateStr]) {
+          state.days[dateStr] = {
+            checks: sched.tasks.map(() => false),
+            custom: [],
+            hours: '',
+            note: ''
+          };
+        }
+        // Ensure checks length matches tasks
+        while (state.days[dateStr].checks.length < sched.tasks.length) {
+          state.days[dateStr].checks.push(false);
+        }
+        return state.days[dateStr];
+      }
+
+      // --- Render KPIs ---
+      function renderKPIs() {
+        const now = new Date(today() + 'T00:00:00Z');
+        const exam = new Date(EXAM_DATE + 'T00:00:00Z');
+        const diffDays = Math.max(0, Math.ceil((exam - now) / (1000 * 60 * 60 * 24)));
+        document.getElementById('kpi-countdown').textContent = diffDays;
+
+        // Latest level per subject
+        const latest = { chinese: 10, english: 13, mathA: 6, natural: 12 };
+        state.scores.forEach(s => {
+          latest[s.subject] = Number(s.level);
+        });
+        const totalLevel = latest.chinese + latest.english + latest.mathA + latest.natural;
+        document.getElementById('kpi-total-level').textContent = totalLevel;
+
+        let doneCount = 0;
+        Object.values(state.days).forEach(d => {
+          if (d.checks) doneCount += d.checks.filter(Boolean).length;
+          if (d.custom) doneCount += d.custom.filter(c => c.done).length;
+        });
+        document.getElementById('kpi-tasks-done').textContent = doneCount;
+
+        const mastered = state.weakUnits.filter(u => u.status === 'mastered').length;
+        document.getElementById('kpi-mastered').textContent = mastered;
+        document.getElementById('kpi-mastered-total').textContent = '/' + state.weakUnits.length;
+      }
+
+      // --- Render Calendar ---
+      function renderCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = '';
+
+        const isDec = state.calMonth === 'dec';
+        document.getElementById('cal-month-title').textContent = isDec ? '2026 年 11–12 月' : '2027 年 1 月';
+        document.getElementById('btn-month-dec').className = isDec
+          ? 'rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white'
+          : 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50';
+        document.getElementById('btn-month-jan').className = !isDec
+          ? 'rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white'
+          : 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50';
+
+        // Build dates array for the view
+        const cells = [];
+        if (isDec) {
+          // 2026-11-29 is Sunday, 11-30 is Monday
+          cells.push('2026-11-29');
+          cells.push('2026-11-30');
+          for (let d = 1; d <= 31; d++) {
+            cells.push('2026-12-' + String(d).padStart(2, '0'));
+          }
+          // Pad trailing cells to complete week (Jan 1, 2)
+          cells.push('2027-01-01', '2027-01-02');
+        } else {
+          // Jan 2027: Jan 1 is Friday (index 5)
+          for (let i = 0; i < 5; i++) cells.push(null);
+          for (let d = 1; d <= 31; d++) {
+            cells.push('2027-01-' + String(d).padStart(2, '0'));
+          }
+        }
+
+        cells.forEach(dateStr => {
+          if (!dateStr) {
+            const empty = document.createElement('div');
+            empty.className = 'h-16 rounded-xl bg-slate-50/50';
+            grid.appendChild(empty);
+            return;
+          }
+
+          const inPlan = dateStr >= START_DATE && dateStr <= END_DATE;
+          const isExam = dateStr >= '2027-01-22' && dateStr <= '2027-01-24';
+          const isSelected = dateStr === state.selectedDate;
+          const parts = dateStr.split('-');
+          const dayNum = parseInt(parts[2], 10);
+          const monthNum = parseInt(parts[1], 10);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.date = dateStr;
+
+          let statusDot = '';
+          if (inPlan) {
+            const sched = getDaySchedule(dateStr);
+            const rec = state.days[dateStr];
+            const done = rec ? rec.checks.filter(Boolean).length : 0;
+            const total = sched.tasks.length;
+            let dotColor = 'bg-slate-300';
+            if (done > 0 && done < total) dotColor = 'bg-amber-400';
+            if (done >= total && total > 0) dotColor = 'bg-emerald-500';
+            statusDot = `<span class="h-2 w-2 rounded-full ${dotColor}"></span>`;
+          }
+
+          const w = inPlan ? getWeekPlan(dateStr) : null;
+          let badge = w ? `<span class="text-[10px] font-mono-num text-slate-400">${w.id}</span>` : '';
+          if (isExam) {
+            badge = `<span class="rounded bg-rose-600 px-1 text-[10px] font-bold text-white">學測</span>`;
+          }
+
+          btn.className = `h-16 rounded-xl border p-1.5 flex flex-col justify-between text-left transition ${
+            isSelected ? 'cal-day-selected border-blue-900' : 'border-slate-200 bg-white hover:border-blue-400'
+          } ${!inPlan ? 'opacity-45' : ''}`;
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <span class="font-mono-num text-xs font-semibold ${isExam ? 'text-rose-700' : 'text-slate-800'}">${dayNum === 1 || dateStr === START_DATE || dateStr === '2026-11-30' ? monthNum + '/' + dayNum : dayNum}</span>
+              ${badge}
+            </div>
+            <div class="flex items-center justify-end w-full">${statusDot}</div>
+          `;
+          grid.appendChild(btn);
+        });
+      }
+
+      // --- Render Selected Day Panel ---
+      function renderDayDetail() {
+        const dateStr = state.selectedDate;
+        const d = new Date(dateStr + 'T00:00:00');
+        const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+        const w = getWeekPlan(dateStr);
+        const sched = getDaySchedule(dateStr);
+        const rec = getDayRecord(dateStr);
+        document.getElementById('study-mode').value = state.modes?.[dateStr] || 'original';
+        document.getElementById('study-mode').disabled = dateStr >= EXAM_DATE || dateStr === START_DATE;
+
+        document.getElementById('day-phase-badge').textContent = w.id;
+        document.getElementById('day-mode-label').textContent = sched.mode;
+        document.getElementById('selected-date-title').textContent = `${dateStr.replace(/-/g, '/')}（${weekdays[d.getDay()]}）`;
+
+        const done = rec.checks.filter(Boolean).length;
+        document.getElementById('day-progress-text').textContent = `${done} / ${sched.tasks.length}`;
+        document.getElementById('daily-progress-bar').style.width = `${100*done/Math.max(1,sched.tasks.length)}%`;
+
+        const list = document.getElementById('day-tasks-list');
+        list.innerHTML = '';
+
+        sched.tasks.forEach((task, idx) => {
+          const checked = !!rec.checks[idx];
+          const row = document.createElement('label');
+          row.className = `flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition ${
+            checked ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/60 hover:bg-slate-50'
+          }`;
+          row.innerHTML = `
+            <input type="checkbox" data-task-idx="${idx}" ${checked ? 'checked' : ''} class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-900 focus:ring-blue-800" />
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono-num text-xs font-semibold text-blue-900">${task.time}</span>
+                <span class="text-sm font-bold ${checked ? 'line-through text-slate-400' : 'text-slate-900'}">${task.subject}</span>
+              </div>
+              <p class="mt-0.5 text-xs ${checked ? 'text-slate-400 line-through' : 'text-slate-600'}">${task.desc}</p>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        // Custom tasks for this day
+        rec.custom.forEach((ct, cIdx) => {
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2 rounded-xl border p-2.5 ${
+            ct.done ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white'
+          }`;
+          row.innerHTML = `
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" data-custom-idx="${cIdx}" ${ct.done ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-blue-900" />
+              <span class="text-sm truncate ${ct.done ? 'line-through text-slate-400' : 'text-slate-800'}">${esc(ct.text)}</span>
+            </label>
+            <button type="button" data-del-custom="${cIdx}" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5">刪除</button>
+          `;
+          list.appendChild(row);
+        });
+
+        document.getElementById('day-hours-input').value = rec.hours || '';
+        document.getElementById('day-note-input').value = rec.note || '';
+      }
+
+      const BREAKDOWN_DATA = {
+        english: {
+          rows: [
+            { part: '第壹部分：選擇題', content: '詞彙、綜合測驗、文意選填、篇章結構、閱讀測驗', max: '62.00', score: '51.00', lost: '-11.00', rate: '82.3%' },
+            { part: '第貳部分：混合題', content: '多選題 (4) ＋ 非選填充／簡答 (6)', max: '10.00', score: '4.00', lost: '-6.00', rate: '40.0%' },
+            { part: '第參部分：非選第一題', content: '中譯英（2 句各 4 分）', max: '8.00', score: '5.00', lost: '-3.00', rate: '62.5%' },
+            { part: '第參部分：非選第二題', content: '英文作文（引導式寫作）', max: '20.00', score: '11.50', lost: '-8.50', rate: '57.5%' },
+            { part: '合計', content: '全卷總計（13 級分，級距 5.86）', max: '100.00', score: '71.50', lost: '-28.50', rate: '71.5%', isTotal: true }
+          ],
+          takeaway: '失掉的 28.50 分裡，英文作文 (-8.50) 與混合題 (-6.00) 合計就佔了 14.50 分，再加上選擇題中「動詞單字」扣的 5 分；只要把混合題拉回 8 分、作文衝進「優」等（15–16 分）並補回動詞單字，總分就會直接跳到 85 分以上（15 級分穩拿區）。'
+        },
+        mathA: {
+          rows: [
+            { part: '第壹部分：選擇／選填', content: '單選題 (30) ＋ 多選題 (25) ＋ 選填題 (30)', max: '85.00', score: '30.00', lost: '-55.00', rate: '35.3%' },
+            { part: '第貳部分：混合題', content: '跨單元整合題組（選擇＋非選計算）', max: '15.00', score: '0.00', lost: '-15.00', rate: '0.0%' },
+            { part: '合計', content: '全卷總計（6 級分，級距 5.95）', max: '100.00', score: '30.00', lost: '-70.00', rate: '30.0%', isTotal: true }
+          ],
+          takeaway: '混合題直接拿 0 分 (-15.00) 且選擇選填失分過重 (-55.00)；前三週先用「三輪掃描法」穩拿基本單選與選填（目標 55–60 分），並確保混合題第 1–2 小題拿到 8–10 分，總分就能先躍升至 65+ 分（12–13 級分）。'
+        },
+        chinese: {
+          rows: [
+            { part: '國綜（佔總分 50%）', content: '選擇 45.60 ＋ 混合 13.50 ＝ 原始 59.10（× 0.5 計入）', max: '50.00', score: '29.55', lost: '-20.45', rate: '59.1%' },
+            { part: '國寫第一題（知性題）', content: '整體評等 B（分析統整與立場論述）', max: '25.00', score: '11.00', lost: '-14.00', rate: '44.0%' },
+            { part: '國寫第二題（情意題）', content: '整體評等 B（具體經驗與情感轉折）', max: '25.00', score: '12.00', lost: '-13.00', rate: '48.0%' },
+            { part: '合計', content: '全卷總計（10 級分，級距 5.30）', max: '100.00', score: '52.55', lost: '-47.45', rate: '52.6%', isTotal: true }
+          ],
+          takeaway: '國寫兩題皆拿 B（合計 23.00 / 50.00，失 27.00 分）是最大扣分來源；只要知性與情意雙雙衝上 A-（各 15–16 分，可多拿 8 分），加上國綜選擇與混合拉回 72+ 分（加權 +6.5 分），總分即可突破 67 分（14 級分）。'
+        },
+        natural: {
+          rows: [
+            { part: '物理（全卷）', content: '子單元計分 18.00 / 22.00（弱點：物體運動 50%）', max: '—', score: '28.00', lost: '—', rate: '81.8%', highlight: 'strong' },
+            { part: '化學（全卷）', content: '子單元計分 18.40 / 22.00（弱點：生活化學 59%）', max: '—', score: '26.40', lost: '—', rate: '83.6%', highlight: 'strong' },
+            { part: '生物（全卷）', content: '子單元計分 14.80 / 24.00（弱點：演化 38.5%、構造 65.7%）', max: '—', score: '17.80', lost: '—', rate: '61.7%', highlight: 'weak' },
+            { part: '地球科學（全卷）', content: '子單元計分 14.40 / 24.00（全單元低於校均，深藍 0%）', max: '—', score: '18.40', lost: '—', rate: '60.0%', highlight: 'weak' },
+            { part: '合計（全卷題型）', content: '選擇題 50.80 ＋ 混合題 39.80（12 級分，級距 8.04）', max: '128.00', score: '90.60', lost: '-37.40', rate: '70.8%', isTotal: true }
+          ],
+          takeaway: '物理 (28.00) 與化學 (26.40) 已高於校均，失掉的 37.40 分主要集中在生物 (17.80) 與地科 (18.40)；只要把生物演化與地科海洋／大氣補回 16 分，加上生活化學與物理運動 5 分，總分就能跨入 112+ 分（14–15 級分）。'
+        }
+      };
+
+      const SUBJECT_TRAPS = {
+        mathA: [
+          { tag: '多選題', title: '三次函數對稱與幾何 SSA', desc: '111 數A Q10；常混淆 f(-x) 軸對稱與對稱中心 (h,k) 連動，以及三角形 SSA 不唯一性。' },
+          { tag: '混合題', title: '跨冊題組時間耗盡拿 0 分', desc: '10 月北北基混合題 0/15；前段單選卡關過久，務必用三輪掃描法預留時間拿第 1–2 小題。' },
+          { tag: '單選／計算', title: '排列組合 H/C 與條件機率分母', desc: '可重複情境誤用 C(n,k)（111 Q1）；P(A|B) 忘記把條件事件 B 作為新分母（111 Q5）；對數未用倒數律 1/log。' }
+        ],
+        chinese: [
+          { tag: '單選／多選', title: '古文遷移與過度推論誘答', desc: '10 月北北基國綜 59.10 分；錯選項常偷換主詞或倒果為因，必須在文本畫出反駁句再刪去。' },
+          { tag: '混合題', title: '表格配合與簡答擷取失準', desc: '作答時未對齊題幹問法或漏寫關鍵點，應依配分拆點回答。' },
+          { tag: '國寫雙題', title: '知性 (B) 與情意 (B) 停在 23 分', desc: '知性題須於首段亮明立場並分點論述；情意題須以具體感官細節與心境轉折取代空泛抒情。' }
+        ],
+        natural: [
+          { tag: '多選題', title: '未逐項標記 ✓/✗ 導致多選少選', desc: '114 北模 Q16/22/26；物理電磁感應 vs 電流磁效應、化學萃取 vs 色層分析常在此失分。' },
+          { tag: '單選／概念', title: '生物演化 (38.5%) 與地科全單元 (60%)', desc: '自然總失分 71% 集中於此：深藍的脈動 (0%)、大氣絕熱分段 (50%)、演化與構造機能 (65.7%)。' },
+          { tag: '混合／計算', title: '化學係數／負號與孤對電子漏失', desc: '限量試劑忘記除以係數、放熱 ΔH 漏負號、路易斯結構漏氧孤對電子點、發酵濃度誤寫「不變」。' }
+        ],
+        english: [
+          { tag: '單選字彙', title: '文意字彙「動詞」(58.3%，失 5 分)', desc: '英文唯一低於校均的細項；選動詞時必檢及物／不及物、介系詞搭配與主受詞語意。' },
+          { tag: '配合／閱讀', title: '轉折詞與指代細節漏看 (失 4 分)', desc: '克漏字、文意選填與閱讀雖達 88.9%，仍偶爾忽略 however/yet 轉折或否定限定詞。' },
+          { tag: '混合／作文', title: '摘要填充沒改字形 & 作文 11.5 分', desc: '混合題 (4/10) 找對字卻忘記依語法改詞性／單複數，或簡答照抄整句；中譯英 (5/8) 留意冠詞與時態。' }
+        ]
+      };
+
+      const SUBJECT_TITLES = {
+        mathA: '數學 A：題型得失分與弱點分析',
+        chinese: '國文科：題型得失分與弱點分析',
+        natural: '自然科：題型得失分與弱點分析',
+        english: '英文科：題型得失分與弱點分析'
+      };
+
+      let activeScoresView = 'overview'; // 'overview' | 'mathA' | 'chinese' | 'natural' | 'english'
+
+      function renderScoresView() {
+        document.querySelectorAll('.subj-view-btn').forEach(btn => {
+          const active = btn.dataset.subjView === activeScoresView;
+          btn.className = active
+            ? 'subj-view-btn rounded-xl bg-blue-900 px-4 py-2 text-sm font-semibold text-white'
+            : 'subj-view-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50';
+        });
+
+        const isOverview = activeScoresView === 'overview';
+        document.getElementById('scores-overview-view').classList.toggle('hidden', !isOverview);
+        document.getElementById('scores-subject-view').classList.toggle('hidden', isOverview);
+
+        const natCard = document.getElementById('natural-sub-chart-card');
+        if (natCard) natCard.classList.toggle('hidden', activeScoresView !== 'natural');
+        if (isOverview) {
+          renderScores();
+        } else {
+          renderBreakdown(activeScoresView);
+          if (activeScoresView === 'natural') renderNaturalSubChart();
+          renderSubjectTraps(activeScoresView);
+          renderWeakUnits(activeScoresView);
+        }
+      }
+
+      function renderSubjectTraps(subj) {
+        const container = document.getElementById('subject-traps-list');
+        container.innerHTML = '';
+        (SUBJECT_TRAPS[subj] || []).forEach(t => {
+          const box = document.createElement('div');
+          box.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-3.5';
+          box.innerHTML = `
+            <span class="inline-block rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-white mb-1.5">${t.tag}</span>
+            <div class="text-sm font-bold text-slate-900">${t.title}</div>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${t.desc}</p>
+          `;
+          container.appendChild(box);
+        });
+      }
+
+      function renderBreakdown(subj) {
+        document.getElementById('subj-detail-title').textContent = SUBJECT_TITLES[subj] || '';
+        const data = BREAKDOWN_DATA[subj];
+        const tbody = document.getElementById('breakdown-tbody');
+        tbody.innerHTML = '';
+        data.rows.forEach(r => {
+          const tr = document.createElement('tr');
+          let badge = '';
+          if (r.highlight === 'strong') {
+            tr.className = 'bg-emerald-50/70';
+            badge = '<span class="ml-1.5 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">高於校均</span>';
+          } else if (r.highlight === 'weak') {
+            tr.className = 'bg-rose-50/80 border-l-4 border-rose-600';
+            badge = '<span class="ml-1.5 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">重點搶救</span>';
+          } else if (r.isTotal) {
+            tr.className = 'bg-slate-100 font-bold text-slate-900';
+          }
+          tr.innerHTML = `
+            <td class="py-2.5 pr-4 pl-2 font-semibold text-slate-900 whitespace-nowrap">${r.part}${badge}</td>
+            <td class="py-2.5 pr-4 text-slate-700">${r.content}</td>
+            <td class="py-2.5 pr-4 text-right font-mono-num whitespace-nowrap">${r.max}</td>
+            <td class="py-2.5 pr-4 text-right font-mono-num whitespace-nowrap font-bold text-slate-900">${r.score}</td>
+            <td class="py-2.5 pr-4 text-right font-mono-num whitespace-nowrap text-rose-700">${r.lost}</td>
+            <td class="py-2.5 pr-2 text-right font-mono-num whitespace-nowrap font-bold ${r.highlight === 'weak' ? 'text-rose-700' : r.highlight === 'strong' ? 'text-emerald-800' : ''}">${r.rate}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+        document.getElementById('breakdown-takeaway').textContent = data.takeaway;
+      }
+
+      // --- Render Scores & Chart ---
+      function renderNaturalSubChart() {
+        const mocks = state.naturalMocks || [];
+        const ctx = document.getElementById('natural-sub-chart').getContext('2d');
+        if (natSubChartInstance) natSubChartInstance.destroy();
+
+        const labels = mocks.map(m => m.exam);
+        natSubChartInstance = new Chart(ctx, {
+          type: mocks.length > 1 ? 'line' : 'bar',
+          data: mocks.length > 1 ? {
+            labels,
+            datasets: [
+              { label: '物理 (%)', data: mocks.map(m => m.phy), borderColor: '#0F766E', backgroundColor: '#0F766E', tension: 0.25 },
+              { label: '化學 (%)', data: mocks.map(m => m.chem), borderColor: '#1D4ED8', backgroundColor: '#1D4ED8', tension: 0.25 },
+              { label: '生物 (%)', data: mocks.map(m => m.bio), borderColor: '#E11D48', backgroundColor: '#E11D48', tension: 0.25 },
+              { label: '地球科學 (%)', data: mocks.map(m => m.earth), borderColor: '#D97706', backgroundColor: '#D97706', tension: 0.25 }
+            ]
+          } : {
+            labels: ['物理', '化學', '生物', '地球科學'],
+            datasets: [{
+              label: mocks[0] ? mocks[0].exam + ' 答對率 (%)' : '答對率 (%)',
+              data: mocks[0] ? [mocks[0].phy, mocks[0].chem, mocks[0].bio, mocks[0].earth] : [0,0,0,0],
+              backgroundColor: ['#0F766E', '#1D4ED8', '#E11D48', '#D97706'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100 } },
+            plugins: { legend: { position: 'bottom' } }
+          }
+        });
+
+        const pills = document.getElementById('nat-mock-pills');
+        pills.innerHTML = '';
+        mocks.forEach(m => {
+          const span = document.createElement('span');
+          span.className = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700';
+          span.innerHTML = `<strong>${m.exam}</strong> <span class="font-mono-num text-[11px]">物${m.phy}% 化${m.chem}% 生${m.bio}% 地${m.earth}%</span>${m.locked ? '' : ` <button type="button" data-del-nat="${m.id}" class="text-rose-600 hover:text-rose-800 font-bold">×</button>`}`;
+          pills.appendChild(span);
+        });
+      }
+
+      function renderScores() {
+        const subjectNames = { chinese: '國文', english: '英文', mathA: '數學 A', natural: '自然' };
+        const latest = { chinese: 10, english: 13, mathA: 6, natural: 12 };
+        state.scores.forEach(s => { latest[s.subject] = Number(s.level); });
+
+        const ctx = document.getElementById('scores-chart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['國文', '英文', '數學 A', '自然'],
+            datasets: [
+              {
+                label: '目前最新級分',
+                data: [latest.chinese, latest.english, latest.mathA, latest.natural],
+                backgroundColor: ['#1D4ED8', '#0F766E', '#1E3A8A', '#0D9488'],
+                borderRadius: 8
+              },
+              {
+                label: '滿級分目標 (15)',
+                data: [15, 15, 15, 15],
+                backgroundColor: 'rgba(148, 163, 184, 0.22)',
+                borderRadius: 8
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 15, ticks: { stepSize: 3 } }
+            },
+            plugins: {
+              legend: { position: 'bottom' }
+            }
+          }
+        });
+
+        const list = document.getElementById('score-history-list');
+        list.innerHTML = '';
+        state.scores.slice().reverse().forEach(s => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between py-2.5 gap-2';
+          item.innerHTML = `
+            <div>
+              <span class="font-semibold text-slate-900">${subjectNames[s.subject]}</span>
+              <span class="text-slate-500 ml-2">${s.exam}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-mono-num text-slate-700">${Number(s.raw).toFixed(2)} 分</span>
+              <span class="rounded-md bg-blue-50 px-2 py-0.5 font-mono-num text-xs font-bold text-blue-900">${s.level} 級分</span>
+              ${s.locked ? '' : `<button type="button" data-del-score="${s.id}" class="text-xs text-slate-400 hover:text-rose-600">刪除</button>`}
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      // --- Render Weak Units ---
+      function renderWeakUnits(subjOverride) {
+        const subjFilter = subjOverride || (activeScoresView === 'overview' ? 'all' : activeScoresView);
+        const typeFilter = document.getElementById('weak-filter-type').value;
+        const container = document.getElementById('weak-units-list');
+        container.innerHTML = '';
+
+        const statusMeta = {
+          todo: { label: '待補強', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+          doing: { label: '練習中', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+          mastered: { label: '已掌握', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' }
+        };
+
+        const typeMeta = {
+          single: { label: '單選／選填', cls: 'bg-slate-100 text-slate-700' },
+          multi: { label: '多選題', cls: 'bg-blue-100 text-blue-900' },
+          mixed: { label: '混合／非選', cls: 'bg-teal-100 text-teal-900' },
+          matching: { label: '配合／閱讀寫作', cls: 'bg-amber-100 text-amber-900' }
+        };
+
+        const filtered = state.weakUnits.filter(u =>
+          (subjFilter === 'all' || u.subject === subjFilter) &&
+          (typeFilter === 'all' || u.qType === typeFilter)
+        );
+
+        if (filtered.length === 0) {
+          container.innerHTML = '<div class="text-xs text-slate-400 py-6 text-center">此篩選條件下目前無弱點項目</div>';
+          return;
+        }
+
+        filtered.forEach(u => {
+          const meta = statusMeta[u.status] || statusMeta.todo;
+          const tMeta = typeMeta[u.qType] || typeMeta.single;
+          const card = document.createElement('div');
+          card.className = 'flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50/70 transition';
+          card.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="rounded px-1.5 py-0.5 text-[11px] font-semibold ${tMeta.cls}">${tMeta.label}</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900">${u.title}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${u.detail}</div>
+            </div>
+            <button type="button" data-toggle-weak="${u.id}" class="shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold ${meta.cls}">${meta.label}</button>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      // --- Render Roadmap & SOPs ---
+      function renderRoadmapAndSOP() {
+        const tbody = document.getElementById('roadmap-tbody');
+        tbody.innerHTML = '';
+        WEEK_PLANS.forEach(w => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-3 pr-4 font-mono-num text-xs font-semibold text-slate-900 whitespace-nowrap">${w.id}<br/><span class="text-slate-500 font-normal">${w.range}</span></td>
+            <td class="py-3 pr-4">${w.mathA}</td>
+            <td class="py-3 pr-4">${w.chinese}</td>
+            <td class="py-3 pr-4">${w.natural}</td>
+            <td class="py-3">${w.english}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const sopContainer = document.getElementById('sop-container');
+        sopContainer.innerHTML = '';
+        SOP_DATA.forEach(group => {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
+          card.innerHTML = `
+            <h3 class="font-serif-tc text-lg font-bold text-slate-900 mb-3">${group.subject}</h3>
+            <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
+              ${group.items.map(i => `<li>${i}</li>`).join('')}
+            </ul>
+          `;
+          sopContainer.appendChild(card);
+        });
+      }
+
+      // --- Event Listeners ---
+      function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+      function today(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=t=>parts.find(p=>p.type===t).value;return `${get('year')}-${get('month')}-${get('day')}`;}
+      function planToday(){const d=today();return d<START_DATE?START_DATE:d>END_DATE?END_DATE:d;}
+      function plusDays(date,n){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+      const names={mathA:'數學 A',chinese:'國文',natural:'自然',english:'英文'};
+      function renderAdaptive(){
+        const errors=state.errors||[], now=today(), targets={mathA:12,chinese:13,natural:14,english:15};
+        const latest={mathA:6,chinese:10,natural:12,english:13}; state.scores.forEach(x=>latest[x.subject]=Number(x.level));
+        const rows=Object.keys(targets).map(k=>({k,gap:Math.max(0,targets[k]-latest[k]),due:errors.filter(e=>e.sub===k&&e.stage<4&&e.due<=now).length})).sort((a,b)=>(b.gap+b.due)-(a.gap+a.due));
+        document.getElementById('adaptive-summary').innerHTML=rows.map((r,i)=>`<div class="border rounded-xl p-3"><strong>${i+1}. ${names[r.k]}</strong><p class="text-sm">最新 ${latest[r.k]} / 目標 ${targets[r.k]} 級分 · 到期錯題 ${r.due}</p><p class="text-xs text-slate-600">${r.due?'先完成到期錯題，再做陌生題驗收':r.gap?'優先補強弱點並限時練習':'維持手感，定期驗收'}</p></div>`).join('');
+        document.getElementById('daily-focus').textContent='優先補強：'+names[rows[0].k]+' · 依最新成績與到期錯題排序'; document.getElementById('due-count').textContent=rows.reduce((a,r)=>a+r.due,0);
+        const filter=document.getElementById('err-filter').value;
+        document.getElementById('error-list').innerHTML=errors.filter(e=>filter==='all'||(filter==='due'&&e.stage<4&&e.due<=now)||(filter==='done'&&e.stage>=4)).sort((a,b)=>a.due.localeCompare(b.due)).map(e=>`<div class="border rounded-xl p-3"><strong>${names[e.sub]} · ${esc(e.ref)}</strong><p class="text-sm">${esc(e.cause)}：${esc(e.fix)}</p><p class="text-xs text-slate-500">${e.stage>=4?'已完成四次複習':`下次 ${esc(e.due)} · ${e.stage}/4`}</p><div class="flex gap-3 mt-2 text-sm">${e.stage<4&&e.due<=now?`<button data-pass="${esc(e.id)}" class="text-teal-700">獨立答對</button><button data-fail="${esc(e.id)}" class="text-amber-700">仍答錯</button>`:''}<button data-remove="${esc(e.id)}" class="text-rose-600">刪除</button></div></div>`).join('')||'<p class="text-sm text-slate-500">沒有符合條件的錯題。</p>';
+      }
+      function setupEvents() {
+        const openTab = name => document.querySelector(`.tab-btn[data-tab="${name}"]`).click();
+        document.getElementById('jump-today').onclick=()=>{state.selectedDate=today()<START_DATE?START_DATE:today()>END_DATE?END_DATE:today();state.calMonth=state.selectedDate.startsWith('2027')?'jan':'dec';saveState();renderAll();};
+        document.getElementById('quick-review').onclick=()=>{openTab('adaptive');document.getElementById('err-filter').value='due';renderAdaptive();document.getElementById('err-filter').scrollIntoView({block:'center'});};
+        document.getElementById('quick-add').onclick=()=>{openTab('adaptive');document.getElementById('err-ref').focus();};
+        document.getElementById('quick-score').onclick=()=>{openTab('scores');document.querySelector('[data-subj-view="overview"]').click();document.getElementById('score-exam-name').focus();};
+        document.getElementById('study-mode').onchange=e=>{const date=state.selectedDate, rec=getDayRecord(date), mode=e.target.value; if(rec.checks.some(Boolean)&&!confirm('更換計畫會清除當日固定時段勾選，確定？')){renderDayDetail();return;} (state.modes ||= {})[date]=mode;rec.checks=[false,false,false,false,false];saveState();renderAll();};
+        document.getElementById('carry-tasks').onclick=()=>{const date=state.selectedDate,next=plusDays(date,1);if(next>END_DATE)return showToast('已到計畫最後一天');const rec=getDayRecord(date), dest=getDayRecord(next);const items=getDaySchedule(date).tasks.filter((t,i)=>!rec.checks[i]).map(t=>t.subject+'：'+t.desc).concat(rec.custom.filter(t=>!t.done).map(t=>t.text));items.forEach(t=>{const text='補做 '+date+' '+t;if(!dest.custom.some(x=>x.text===text))dest.custom.push({text,done:false});});saveState();showToast('已複製未完成項目至隔日');};
+        document.getElementById('error-form').onsubmit=e=>{e.preventDefault();const val=id=>document.getElementById(id).value; (state.errors ||= []).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),sub:val('err-sub'),cause:val('err-cause'),ref:val('err-ref'),fix:val('err-fix'),stage:0,due:plusDays(today(),1)});e.target.reset();saveState();renderAdaptive();};
+        document.getElementById('err-filter').onchange=renderAdaptive;
+        document.getElementById('error-list').onclick=e=>{const d=e.target.dataset,id=d.pass||d.fail||d.remove;if(!id)return;const x=state.errors.find(a=>a.id===id);if(!x)return;if(d.remove){if(!confirm('刪除錯題？'))return;state.errors=state.errors.filter(a=>a.id!==id);}else if(d.pass){x.stage++;x.due=plusDays(today(),[1,2,4,7,0][x.stage]);}else{x.stage=0;x.due=plusDays(today(),1);}saveState();renderAdaptive();};
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+            ['calendar', 'scores', 'roadmap', 'adaptive', 'sync'].forEach(p => {
+              document.getElementById('panel-' + p).classList.toggle('hidden', p !== target);
+            });
+            if (target === 'scores') renderScoresView();
+            if (target === 'adaptive') renderAdaptive();
+          });
+        });
+
+        // Month switch
+        document.getElementById('btn-month-dec').addEventListener('click', () => {
+          state.calMonth = 'dec';
+          saveState();
+          renderCalendar();
+        });
+        document.getElementById('btn-month-jan').addEventListener('click', () => {
+          state.calMonth = 'jan';
+          saveState();
+          renderCalendar();
+        });
+
+        // Calendar day click (delegation)
+        document.getElementById('calendar-grid').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-date]');
+          if (!btn) return;
+          state.selectedDate = btn.dataset.date;
+          saveState();
+          renderCalendar();
+          renderDayDetail();
+        });
+
+        // Day tasks check / delete (delegation)
+        document.getElementById('day-tasks-list').addEventListener('change', e => {
+          const rec = getDayRecord(state.selectedDate);
+          if (e.target.dataset.taskIdx !== undefined) {
+            rec.checks[Number(e.target.dataset.taskIdx)] = e.target.checked;
+          } else if (e.target.dataset.customIdx !== undefined) {
+            rec.custom[Number(e.target.dataset.customIdx)].done = e.target.checked;
+          }
+          saveState();
+          renderCalendar();
+          renderDayDetail();
+          renderKPIs();
+        });
+
+        document.getElementById('day-tasks-list').addEventListener('click', e => {
+          const delIdx = e.target.dataset.delCustom;
+          if (delIdx !== undefined) {
+            const rec = getDayRecord(state.selectedDate);
+            rec.custom.splice(Number(delIdx), 1);
+            saveState();
+            renderDayDetail();
+            renderKPIs();
+          }
+        });
+
+        // Add custom task
+        document.getElementById('add-custom-task-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('custom-task-input');
+          const text = input.value.trim();
+          if (!text) return;
+          const rec = getDayRecord(state.selectedDate);
+          rec.custom.push({ text, done: false });
+          input.value = '';
+          saveState();
+          renderDayDetail();
+          renderKPIs();
+          showToast('已新增今日待辦');
+        });
+
+        // Hours & Note auto-save
+        document.getElementById('day-hours-input').addEventListener('input', e => {
+          const rec = getDayRecord(state.selectedDate);
+          rec.hours = e.target.value;
+          saveState();
+        });
+        document.getElementById('day-note-input').addEventListener('input', e => {
+          const rec = getDayRecord(state.selectedDate);
+          rec.note = e.target.value;
+          saveState();
+        });
+
+        // Add score form
+        document.getElementById('add-score-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const exam = document.getElementById('score-exam-name').value.trim();
+          const subject = document.getElementById('score-subject').value;
+          const raw = parseFloat(document.getElementById('score-raw').value);
+          const level = parseInt(document.getElementById('score-level').value, 10);
+          if (!exam || isNaN(raw) || isNaN(level)) return;
+
+          state.scores.push({ id: 's-' + Date.now(), exam, subject, raw, level, locked: false });
+          saveState();
+          e.target.reset();
+          renderScores();
+          renderKPIs();
+          showToast('已更新成績並重繪圖表');
+        });
+
+        // Delete custom score
+        document.getElementById('score-history-list').addEventListener('click', e => {
+          const id = e.target.dataset.delScore;
+          if (!id) return;
+          state.scores = state.scores.filter(s => s.id !== id);
+          saveState();
+          renderScores();
+          renderKPIs();
+        });
+
+        // Weak units filter & toggle
+        document.getElementById('weak-filter-type').addEventListener('change', () => renderWeakUnits());
+        document.getElementById('subject-view-tabs').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-subj-view]');
+          if (!btn) return;
+          activeScoresView = btn.dataset.subjView;
+          renderScoresView();
+        });
+
+        document.getElementById('add-nat-mock-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const exam = document.getElementById('nat-mock-name').value.trim();
+          const phy = parseFloat(document.getElementById('nat-phy-rate').value);
+          const chem = parseFloat(document.getElementById('nat-chem-rate').value);
+          const bio = parseFloat(document.getElementById('nat-bio-rate').value);
+          const earth = parseFloat(document.getElementById('nat-earth-rate').value);
+          if (!exam || [phy, chem, bio, earth].some(isNaN)) return;
+          if (!state.naturalMocks) state.naturalMocks = [];
+          state.naturalMocks.push({ id: 'nm-' + Date.now(), exam, phy, chem, bio, earth, locked: false });
+          saveState();
+          e.target.reset();
+          renderNaturalSubChart();
+          showToast('已新增自然科模考四科追蹤');
+        });
+
+        document.getElementById('nat-mock-pills').addEventListener('click', e => {
+          const id = e.target.dataset.delNat;
+          if (!id) return;
+          state.naturalMocks = (state.naturalMocks || []).filter(m => m.id !== id);
+          saveState();
+          renderNaturalSubChart();
+        });
+        document.getElementById('weak-units-list').addEventListener('click', e => {
+          const id = e.target.dataset.toggleWeak;
+          if (!id) return;
+          const unit = state.weakUnits.find(u => u.id === id);
+          if (!unit) return;
+          const order = ['todo', 'doing', 'mastered'];
+          unit.status = order[(order.indexOf(unit.status) + 1) % order.length];
+          saveState();
+          renderWeakUnits();
+          renderKPIs();
+        });
+
+        // Export / Download / Import / Reset
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const jsonStr = JSON.stringify(state, null, 2);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(jsonStr).then(() => showToast('進度 JSON 已複製到剪貼簿')).catch(() => fallbackCopy(jsonStr));
+          } else {
+            fallbackCopy(jsonStr);
+          }
+        });
+
+        function fallbackCopy(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('進度 JSON 已複製'); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+
+        document.getElementById('btn-download-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'gsat-116-progress.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('已下載備份檔');
+        });
+
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+          const raw = document.getElementById('import-json-text').value.trim();
+          if (!raw) return;
+          try {
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+            state = Object.assign(getDefaultState(), parsed);
+            saveState();
+            renderAll();
+            document.getElementById('import-json-text').value = '';
+            showToast('進度還原成功');
+          } catch (err) {
+            showToast('JSON 格式有誤，請檢查內容');
+          }
+        });
+
+        document.getElementById('btn-reset-all').addEventListener('click', () => {
+          openModal('重設所有進度', '確定要清除所有每日打卡、自訂成績與弱點狀態，恢復為預設初始值嗎？', () => {
+            state = getDefaultState();
+            saveState();
+            renderAll();
+            showToast('已重設為預設值');
+          });
+        });
+
+        document.getElementById('btn-gh-save-push').addEventListener('click', () => {
+          const token = document.getElementById('gh-token-input').value.trim();
+          const gistId = document.getElementById('gh-gist-input').value.trim();
+          if (!token) { showToast('請先輸入 GitHub Token'); return; }
+          saveGhConfig({ token, gistId });
+          if(confirm("推送將覆蓋雲端資料，已確認最新版本並備份？")) pushToGithubGist(false);
+        });
+
+        document.getElementById('btn-gh-pull').addEventListener('click', () => {
+          const token = document.getElementById('gh-token-input').value.trim();
+          const gistId = document.getElementById('gh-gist-input').value.trim();
+          saveGhConfig({ token, gistId });
+          if(confirm("拉取將覆蓋本機資料，已備份？")) pullFromGithubGist(false);
+        });
+
+        document.getElementById('modal-cancel').addEventListener('click', closeModal);
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+          if (pendingModalAction) pendingModalAction();
+          closeModal();
+        });
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderCalendar();
+        renderDayDetail();
+        renderScoresView();
+        renderRoadmapAndSOP();
+        renderAdaptive();
+      }
+
+      // Init
+      state.selectedDate = planToday();
+      state.calMonth = state.selectedDate.startsWith('2027') ? 'jan' : 'dec';
+      setupEvents();
+      renderAll();
+      const initGh = loadGhConfig();
+      if (initGh.token) {
+        document.getElementById('gh-token-input').value = initGh.token;
+        document.getElementById('gh-gist-input').value = initGh.gistId || '';
+        // No automatic pull.
+      }
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
